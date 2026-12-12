@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FullCH-QQ — Full Custom Hud для CS2</title>
+    <meta name="description" content="Бесплатная программа для замены интро в CS2. Кастомизация, загрузка своих интро, мгновенное применение.">
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <style>
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-tertiary: #1a2332;
+            --accent: #00d4ff;
+            --accent-glow: rgba(0, 212, 255, 0.4);
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: rgba(255, 255, 255, 0.08);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-hover: rgba(255, 255, 255, 0.06);
+            --success: #00ff88;
+            --danger: #ff6b6b;
+            --radius-md: 14px;
+            --radius-lg: 20px;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            line-height: 1.6;
+        }
+
+        /* Фон */
+        .background {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; overflow: hidden;
+            pointer-events: none;
+        }
+        .gradient-orb {
+            position: absolute; border-radius: 50%; filter: blur(100px); opacity: 0.5;
+            animation: float 20s infinite ease-in-out;
+        }
+        .orb-1 { width: 500px; height: 500px; background: radial-gradient(circle, #00d4ff 0%, transparent 70%); top: -10%; left: -10%; }
+        .orb-2 { width: 600px; height: 600px; background: radial-gradient(circle, #a855f7 0%, transparent 70%); bottom: -20%; right: -15%; animation-delay: -7s; }
+        .orb-3 { width: 400px; height: 400px; background: radial-gradient(circle, #ff0055 0%, transparent 70%); top: 40%; left: 50%; animation-delay: -14s; opacity: 0.3; }
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(50px, -50px) scale(1.1); }
+            66% { transform: translate(-30px, 30px) scale(0.95); }
+        }
+        .grid-overlay {
+            position: absolute; inset: 0;
+            background-image: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        /* Навигация */
+        .navbar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            padding: 16px 40px;
+            background: rgba(10, 14, 26, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .nav-logo {
+            display: flex; align-items: center; gap: 12px;
+            font-size: 18px; font-weight: 700;
+            background: linear-gradient(135deg, #fff, var(--accent));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .nav-logo-icon {
+            width: 32px; height: 32px;
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+        .nav-logo-icon svg { width: 20px; height: 20px; color: white; }
+        .nav-links { display: flex; gap: 24px; }
+        .nav-links a {
+            color: var(--text-secondary); text-decoration: none; font-size: 14px; font-weight: 500;
+            transition: var(--transition);
+        }
+        .nav-links a:hover { color: var(--accent); }
+
+        /* Контейнер */
+        .container {
+            position: relative; z-index: 1;
+            max-width: 1200px; margin: 0 auto; padding: 0 24px;
+        }
+
+        /* Hero */
+        .hero {
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            text-align: center; padding: 120px 24px 80px;
+        }
+        .hero-content { max-width: 800px; }
+        .hero-badge {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 8px 16px;
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            border-radius: 100px;
+            font-size: 13px; color: var(--success);
+            margin-bottom: 24px;
+        }
+        .hero-badge-dot {
+            width: 8px; height: 8px; background: var(--success);
+            border-radius: 50%; animation: blink 2s infinite;
+        }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .hero h1 {
+            font-size: 64px; font-weight: 800; line-height: 1.1;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #ffffff 0%, var(--accent) 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+            letter-spacing: -2px;
+        }
+        .hero-subtitle {
+            font-size: 20px; color: var(--text-secondary);
+            margin-bottom: 40px; max-width: 600px; margin-left: auto; margin-right: auto;
+        }
+        .hero-buttons {
+            display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;
+        }
+        .btn {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 16px 32px;
+            border-radius: var(--radius-md);
+            font-size: 15px; font-weight: 600;
+            text-decoration: none;
+            transition: var(--transition);
+            cursor: pointer; border: none;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            color: white;
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 40px var(--accent-glow);
+        }
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+        .btn-secondary:hover {
+            border-color: var(--accent);
+            background: var(--glass-hover);
+            transform: translateY(-3px);
+        }
+        .btn svg { width: 20px; height: 20px; }
+
+        .hero-version {
+            margin-top: 24px;
+            font-size: 13px; color: var(--text-muted);
+        }
+
+        /* Секции */
+        section { padding: 80px 0; }
+        .section-header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+        .section-header h2 {
+            font-size: 42px; font-weight: 800;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #fff, var(--text-secondary));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .section-header p {
+            font-size: 18px; color: var(--text-secondary);
+            max-width: 600px; margin: 0 auto;
+        }
+
+        /* Features */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+        }
+        .feature-card {
+            padding: 32px;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            transition: var(--transition);
+        }
+        .feature-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5), 0 0 20px var(--accent-glow);
+        }
+        .feature-icon {
+            width: 56px; height: 56px;
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            border-radius: var(--radius-md);
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 20px;
+            box-shadow: 0 0 30px var(--accent-glow);
+        }
+        .feature-icon svg { width: 28px; height: 28px; color: white; }
+        .feature-card h3 {
+            font-size: 20px; font-weight: 700; margin-bottom: 10px;
+        }
+        .feature-card p {
+            color: var(--text-secondary); font-size: 15px;
+        }
+
+        /* Steps */
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+            counter-reset: step;
+        }
+        .step-card {
+            padding: 32px;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            position: relative;
+            counter-increment: step;
+        }
+        .step-card::before {
+            content: counter(step);
+            position: absolute;
+            top: -15px; left: 24px;
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; font-weight: 800; color: white;
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+        .step-card h3 {
+            font-size: 18px; font-weight: 700; margin-bottom: 10px; margin-top: 10px;
+        }
+        .step-card p {
+            color: var(--text-secondary); font-size: 14px;
+        }
+
+        /* Download секция */
+        .download-section {
+            text-align: center;
+            padding: 100px 24px;
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.05), rgba(168, 85, 247, 0.05));
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+        .download-section h2 {
+            font-size: 48px; font-weight: 800; margin-bottom: 16px;
+            background: linear-gradient(135deg, #fff, var(--accent));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .download-section p {
+            font-size: 18px; color: var(--text-secondary); margin-bottom: 40px;
+        }
+        .download-info {
+            display: flex; justify-content: center; gap: 32px; margin-top: 32px; flex-wrap: wrap;
+        }
+        .download-info-item {
+            display: flex; align-items: center; gap: 8px;
+            color: var(--text-muted); font-size: 14px;
+        }
+        .download-info-item svg { width: 18px; height: 18px; color: var(--accent); }
+
+        /* Social */
+        .social-section {
+            text-align: center;
+        }
+        .social-buttons {
+            display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;
+        }
+        .social-btn {
+            display: inline-flex; align-items: center; gap: 10px;
+            padding: 14px 28px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 15px; font-weight: 600;
+            transition: var(--transition);
+        }
+        .social-btn svg { width: 20px; height: 20px; }
+        .social-btn.youtube-btn:hover {
+            border-color: #ff0000; background: rgba(255, 0, 0, 0.08); color: #ff4444;
+            box-shadow: 0 0 25px rgba(255, 0, 0, 0.2); transform: translateY(-3px);
+        }
+        .social-btn.steam-btn:hover {
+            border-color: #66c0f4; background: rgba(102, 192, 244, 0.08); color: #66c0f4;
+            box-shadow: 0 0 25px rgba(102, 192, 244, 0.2); transform: translateY(-3px);
+        }
+        .social-btn.donate-btn {
+            background: linear-gradient(135deg, rgba(255, 0, 128, 0.1), rgba(255, 100, 50, 0.1));
+            border-color: rgba(255, 0, 128, 0.3);
+        }
+        .social-btn.donate-btn svg { color: #ff4081; }
+        .social-btn.donate-btn:hover {
+            border-color: #ff4081;
+            background: linear-gradient(135deg, rgba(255, 0, 128, 0.15), rgba(255, 100, 50, 0.15));
+            color: #ff80ab;
+            box-shadow: 0 0 25px rgba(255, 0, 128, 0.3);
+            transform: translateY(-3px);
+        }
+
+        /* Footer */
+        footer {
+            padding: 32px 24px;
+            text-align: center;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+        footer a { color: var(--accent); text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+
+        /* Анимации появления */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 40px; }
+            .section-header h2 { font-size: 32px; }
+            .navbar { padding: 16px 20px; }
+            .nav-links { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Фон -->
+    <div class="background">
+        <div class="gradient-orb orb-1"></div>
+        <div class="gradient-orb orb-2"></div>
+        <div class="gradient-orb orb-3"></div>
+        <div class="grid-overlay"></div>
+    </div>
+
+    <!-- Навигация -->
+    <nav class="navbar">
+        <div class="nav-logo">
+            <div class="nav-logo-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                    <path d="M2 17l10 5 10-5"/>
+                    <path d="M2 12l10 5 10-5"/>
+                </svg>
+            </div>
+            <span>FullCH-QQ</span>
+        </div>
+        <div class="nav-links">
+            <a href="#features">Возможности</a>
+            <a href="#install">Установка</a>
+            <a href="#download">Скачать</a>
+            <a href="https://www.youtube.com/@dagoplz-main" target="_blank">YouTube</a>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="hero-content">
+            <div class="hero-badge">
+                <span class="hero-badge-dot"></span>
+                <span>Бесплатно и всегда будет таким</span>
+            </div>
+            <h1>FullCH-QQ</h1>
+            <p class="hero-subtitle">
+                Программа для быстрой замены интро в CS2. Кастомизация, загрузка своих видео, мгновенное применение — всё в одном месте.
+            </p>
+            <div class="hero-buttons">
+                <a href="#download" class="btn btn-primary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    <span>Скачать установщик</span>
+                </a>
+                <a href="#features" class="btn btn-secondary">
+                    <span>Узнать больше</span>
+                </a>
+            </div>
+            <p class="hero-version">Версия 1.0.0 • Windows 10/11 • ~150 MB</p>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features">
+        <div class="container">
+            <div class="section-header fade-in">
+                <h2>Возможности</h2>
+                <p>Всё что нужно для кастомизации интро в CS2</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card fade-in">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                        </svg>
+                    </div>
+                    <h3>Мгновенное применение</h3>
+                    <p>Выбираешь интро, жмёшь кнопку — файлы автоматически копируются в папку CS2. Без ручного копирования.</p>
+                </div>
+                <div class="feature-card fade-in">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                    </div>
+                    <h3>Свои интро</h3>
+                    <p>Загружай свои .mp4 файлы до 5 секунд. Автоматическая конвертация в WebM и генерация превью.</p>
+                </div>
+                <div class="feature-card fade-in">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <line x1="3" y1="9" x2="21" y2="9"/>
+                            <line x1="9" y1="21" x2="9" y2="9"/>
+                        </svg>
+                    </div>
+                    <h3>Библиотека интро</h3>
+                    <p>Готовая коллекция интро с предпросмотром при наведении. Сортировка по порядку, удобное управление.</p>
+                </div>
+                <div class="feature-card fade-in">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                    </div>
+                    <h3>Безопасно</h3>
+                    <p>Программа не трогает файлы игры без вашего ведома. Работает локально, без интернета и регистраций.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Steps -->
+    <section id="install">
+        <div class="container">
+            <div class="section-header fade-in">
+                <h2>Установка за 3 шага</h2>
+                <p>Проще некуда — скачал, установил, пользуешься</p>
+            </div>
+            <div class="steps-grid">
+                <div class="step-card fade-in">
+                    <h3>Скачай установщик</h3>
+                    <p>Нажми кнопку "Скачать" ниже. Файл весит около 150 MB — это полноценный установщик со всем необходимым.</p>
+                </div>
+                <div class="step-card fade-in">
+                    <h3>Запусти установку</h3>
+                    <p>Открой FullCH-QQ-Setup.exe, нажми "Далее". Программа установится в Program Files и создаст ярлык на рабочем столе.</p>
+                </div>
+                <div class="step-card fade-in">
+                    <h3>Пользуйся</h3>
+                    <p>Запусти FullCH-QQ, выбери интро из библиотеки или загрузи своё, нажми "Применить" — готово!</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Download -->
+    <section id="download" class="download-section">
+        <div class="container">
+            <h2 class="fade-in">Готов попробовать?</h2>
+            <p class="fade-in">Скачай установщик и начни кастомизировать интро в CS2 прямо сейчас</p>
+            <a href="https://github.com/ТВОЙ_НИК/FullCH-QQ/releases/latest/download/FullCH-QQ-Setup.exe" class="btn btn-primary fade-in" style="font-size: 18px; padding: 20px 40px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span>Скачать FullCH-QQ-Setup.exe</span>
+            </a>
+            <div class="download-info fade-in">
+                <div class="download-info-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                    <span>Windows 10/11</span>
+                </div>
+                <div class="download-info-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                    <span>~150 MB</span>
+                </div>
+                <div class="download-info-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                    <span>Версия 1.0.0</span>
+                </div>
+                <div class="download-info-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                    <span>Без вирусов</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Social -->
+    <section class="social-section">
+        <div class="container">
+            <div class="section-header fade-in">
+                <h2>Связь с автором</h2>
+                <p>Подписывайся, задавай вопросы, поддерживай проект</p>
+            </div>
+            <div class="social-buttons fade-in">
+                <a href="https://www.youtube.com/@dagoplz-main" target="_blank" rel="noopener" class="social-btn youtube-btn">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                    </svg>
+                    <span>YouTube</span>
+                </a>
+                <a href="https://steamcommunity.com/id/dagoplz/" target="_blank" rel="noopener" class="social-btn steam-btn">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 12.001-5.373 12.001-12S18.606 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z"/>
+                    </svg>
+                    <span>Steam</span>
+                </a>
+                <a href="https://www.donationalerts.com/c/dagoplz1337" target="_blank" rel="noopener" class="social-btn donate-btn">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                    <span>Поддержать автора</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <p>FullCH-QQ v1.0.0 • © 2026 • Сделано с ❤️ для игроков CS2</p>
+            <p style="margin-top: 8px;">
+                <a href="https://github.com/ТВОЙ_НИК/FullCH-QQ">GitHub</a> •
+                <a href="https://www.youtube.com/@dagoplz-main">YouTube</a> •
+                <a href="https://www.donationalerts.com/c/dagoplz1337">DonationAlerts</a>
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        // Анимация появления при скролле
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+        // Плавный скролл для якорных ссылок
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
